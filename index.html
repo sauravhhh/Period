@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For You, Today</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Caveat:wght@500;600;700&family=Karla:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#fbfaf8;
+    --paper-2:#f4f2ef;
+    --paper-3:#ece9e5;
+    --ink:#4a4440;
+    --ink-soft:#8a8078;
+    --pink:#f4c9d3;
+    --pink-deep:#e39aab;
+    --pink-line:#eddadf;
+    --blush-glow:#fbe9ee;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    margin:0; padding:0;
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -5%, var(--pink-line) 0%, transparent 55%),
+      radial-gradient(ellipse 700px 500px at 100% 15%, var(--paper-3) 0%, transparent 60%),
+      var(--paper);
+    color:var(--ink);
+    font-family:'Karla', sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+
+  .stage{
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:32px 16px 90px;
+    position:relative;
+    z-index:1;
+  }
+
+  .eyebrow{
+    font-family:'Karla', sans-serif;
+    font-size:11px;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:var(--pink-deep);
+    font-weight:600;
+    margin-bottom:8px;
+    text-align:center;
+  }
+
+  .headline{
+    font-family:'Cormorant Garamond', serif;
+    font-weight:500;
+    font-size:clamp(24px, 6vw, 32px);
+    color:var(--ink);
+    text-align:center;
+    margin:0 0 34px;
+    letter-spacing:.01em;
+  }
+  .headline em{ font-style:italic; color:var(--pink-deep); }
+
+  /* ============ ENVELOPE ============ */
+  .envelope-scene{
+    width:min(320px, 88vw);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    transition: opacity .5s ease, transform .5s ease;
+  }
+  .envelope-scene.hidden{
+    opacity:0;
+    transform:scale(.85);
+    pointer-events:none;
+    position:absolute;
+  }
+
+  .envelope{
+    position:relative;
+    width:100%;
+    aspect-ratio: 3 / 2;
+    cursor:pointer;
+    perspective:1200px;
+    filter: drop-shadow(0 18px 30px rgba(210,140,160,.35));
+  }
+
+  .env-body{
+    position:absolute;
+    inset:0;
+    background: linear-gradient(155deg, #fce4ea 0%, #f7ccd8 100%);
+    border-radius:10px;
+    border:1px solid #eeb9c7;
+    overflow:hidden;
+  }
+
+  .env-pocket-l, .env-pocket-r{
+    position:absolute;
+    top:0; bottom:0;
+    width:52%;
+    background: linear-gradient(180deg, #f8d3dd, #f3bccb);
+  }
+  .env-pocket-l{ left:0; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+  .env-pocket-r{ right:0; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+
+  .letter-peek{
+    position:absolute;
+    left:10%; right:10%;
+    bottom:6%;
+    height:78%;
+    background:#fffdfb;
+    border-radius:6px 6px 2px 2px;
+    box-shadow:0 -2px 10px rgba(0,0,0,.05);
+    z-index:2;
+    transition: transform .9s cubic-bezier(.5,-0.2,.4,1.3);
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding-top:14px;
+  }
+  .letter-peek .peek-heart{
+    font-size:22px;
+    color:var(--pink-deep);
+    animation: pulse-heart 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse-heart{
+    0%,100%{ transform:scale(1); }
+    50%{ transform:scale(1.15); }
+  }
+
+  .env-flap{
+    position:absolute;
+    top:0; left:0; right:0;
+    height:58%;
+    background: linear-gradient(160deg, #f7ccd8, #eeaac0);
+    clip-path: polygon(0 0, 100% 0, 50% 92%);
+    transform-origin: top center;
+    transition: transform 1s cubic-bezier(.6,0,.35,1);
+    z-index:4;
+    border-radius: 10px 10px 0 0;
+  }
+
+  .env-seal{
+    position:absolute;
+    top:38%; left:50%;
+    transform:translate(-50%,-50%);
+    width:46px; height:46px;
+    border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, #f4c3d0, var(--pink-deep));
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px;
+    color:#fff;
+    z-index:5;
+    box-shadow: 0 3px 8px rgba(200,120,145,.4);
+    transition: transform .4s ease, opacity .4s ease;
+  }
+
+  .envelope.opening .env-flap{ transform: rotateX(180deg); }
+  .envelope.opening .env-seal{ opacity:0; transform:translate(-50%,-50%) scale(.4); }
+  .envelope.opening .letter-peek{ transform: translateY(-135%) scale(1.04); }
+
+  .tap-hint{
+    font-family:'Karla', sans-serif;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin-top:16px;
+    letter-spacing:.03em;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .tap-hint .tap-dot{
+    width:6px; height:6px; border-radius:50%;
+    background:var(--pink-deep);
+    animation: tap-blink 1.4s ease-in-out infinite;
+  }
+  @keyframes tap-blink{ 0%,100%{opacity:.3;} 50%{opacity:1;} }
+
+  /* ============ LETTER CARD (revealed) ============ */
+  .card-scene{
+    width:100%;
+    max-width:520px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    opacity:0;
+    transform: translateY(18px) scale(.97);
+    pointer-events:none;
+    transition: opacity .55s ease, transform .55s ease;
+  }
+  .card-scene.show{
+    opacity:1;
+    transform:translateY(0) scale(1);
+    pointer-events:auto;
+  }
+
+  .card{
+    width:100%;
+    background:linear-gradient(180deg, #fffdfc 0%, var(--blush-glow) 100%);
+    border:1px solid var(--pink-line);
+    border-radius:22px;
+    padding:36px 28px 30px;
+    box-shadow:
+      0 1px 2px rgba(200,140,155,0.08),
+      0 20px 45px -20px rgba(200,140,155,0.35);
+    position:relative;
+    overflow:hidden;
+  }
+  .card::before{
+    content:"";
+    position:absolute;
+    top:-40px; right:-40px;
+    width:140px; height:140px;
+    background:radial-gradient(circle, var(--pink) 0%, transparent 70%);
+    opacity:.5;
+    border-radius:50%;
+  }
+
+  .letter-title{
+    text-align:center;
+    font-family:'Cormorant Garamond', serif;
+    font-weight:600;
+    font-size:21px;
+    color:var(--pink-deep);
+    margin:0 0 4px;
+    position:relative;
+  }
+  .letter-subname{
+    text-align:center;
+    font-family:'Caveat', cursive;
+    font-size:18px;
+    color:var(--ink-soft);
+    margin:0 0 18px;
+  }
+
+  .salutation{
+    font-family:'Cormorant Garamond', serif;
+    font-size:23px;
+    font-weight:600;
+    color:var(--ink);
+    text-align:center;
+    margin:0 0 18px;
+  }
+
+  .letter-body{
+    font-family:'Cormorant Garamond', serif;
+    font-size:18.5px;
+    line-height:1.75;
+    color:var(--ink);
+  }
+  .letter-body p{ margin:0 0 15px; }
+  .letter-body p:last-child{ margin-bottom:0; }
+  .highlight{
+    background:linear-gradient(180deg, transparent 65%, var(--pink) 65%);
+    padding:0 2px;
+  }
+
+  .divider{ display:flex; align-items:center; gap:10px; margin:20px 0; }
+  .divider .line{ flex:1; height:1px; background:var(--pink-line); }
+  .divider .mark{ color:var(--pink-deep); font-size:13px; }
+
+  .sign-off{
+    font-family:'Caveat', cursive;
+    font-size:26px;
+    color:var(--pink-deep);
+    margin-top:18px;
+    text-align:right;
+  }
+  .sign-off .label{
+    display:block;
+    font-family:'Karla', sans-serif;
+    font-size:11.5px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:2px;
+  }
+  .sign-off .name{
+    display:block;
+    margin-top:2px;
+  }
+
+  .actions-row{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+    margin-top:26px;
+  }
+
+  .hug-btn, .close-btn{
+    font-family:'Karla', sans-serif;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:.03em;
+    background:#fff;
+    border:1.5px solid var(--pink);
+    padding:10px 22px;
+    border-radius:999px;
+    cursor:pointer;
+    transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+    box-shadow: 0 4px 14px -6px rgba(227,154,171,0.4);
+    color:var(--pink-deep);
+  }
+  .hug-btn:hover, .close-btn:hover{ background: var(--blush-glow); transform: translateY(-1px); }
+  .hug-btn:active, .close-btn:active{ transform: scale(0.96); }
+
+  .close-btn{
+    background:transparent;
+    border-color:var(--pink-line);
+    color:var(--ink-soft);
+    font-size:12px;
+  }
+
+  .hug-note{
+    font-family:'Caveat', cursive;
+    font-size:19px;
+    color:var(--pink-deep);
+    min-height:24px;
+    opacity:0;
+    transition: opacity .3s ease;
+  }
+  .hug-note.show{ opacity:1; }
+
+  .burst{
+    position:fixed;
+    pointer-events:none;
+    font-size:18px;
+    animation: rise 1.1s ease-out forwards;
+    z-index:50;
+  }
+  @keyframes rise{
+    0%{ transform:translateY(0) scale(0.6); opacity:0; }
+    15%{ opacity:1; transform:translateY(-10px) scale(1); }
+    100%{ transform:translateY(-90px) scale(1.1); opacity:0; }
+  }
+
+  /* ambient floating petals */
+  .petals{ position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0; }
+  .petal{
+    position:absolute; top:-40px; font-size:16px; opacity:.55;
+    animation-name: drift; animation-timing-function: ease-in; animation-iteration-count: infinite;
+    will-change: transform;
+  }
+  @keyframes drift{
+    0%{ transform:translateY(-5vh) translateX(0) rotate(0deg); opacity:0; }
+    10%{ opacity:.6; }
+    90%{ opacity:.5; }
+    100%{ transform:translateY(105vh) translateX(24px) rotate(200deg); opacity:0; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .petal{ animation:none; display:none; }
+    .peek-heart{ animation:none; }
+    .env-flap, .env-seal, .letter-peek{ transition:none; }
+  }
+
+  footer{
+    position:fixed;
+    left:0; right:0; bottom:0;
+    text-align:center;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    letter-spacing:.02em;
+    padding:12px 8px;
+    background: linear-gradient(180deg, transparent, var(--paper) 55%);
+    z-index:10;
+  }
+  footer .heart{ color:var(--pink-deep); }
+  footer .name{ font-weight:600; color:var(--ink); }
+
+  @media (max-width:380px){
+    .card{ padding:28px 20px 24px; }
+    .letter-body{ font-size:17.5px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="petals" aria-hidden="true" id="petals"></div>
+
+<div class="stage">
+
+  <p class="eyebrow">A little something for you</p>
+  <h1 class="headline">For my <em>favorite person</em>,<br>on a not-so-favorite day</h1>
+
+  <div class="envelope-scene" id="envelopeScene">
+    <div class="envelope" id="envelope">
+      <div class="env-body">
+        <div class="letter-peek"><span class="peek-heart">💗</span></div>
+        <div class="env-pocket-l"></div>
+        <div class="env-pocket-r"></div>
+        <div class="env-flap"></div>
+        <div class="env-seal">💌</div>
+      </div>
+    </div>
+    <p class="tap-hint"><span class="tap-dot"></span> Tap the envelope to open your letter</p>
+  </div>
+
+  <div class="card-scene" id="cardScene">
+    <div class="card">
+      <p class="letter-title">💗 To My Dearest Best Friend 💗</p>
+      <p class="letter-subname">Pratyasha 🌷</p>
+
+      <p class="salutation">🌸 Hey Bestie, 🌸</p>
+
+      <div class="letter-body">
+        <p>I know today is one of those days when your tummy hurts, your body feels tired, and your emotions might be all over the place. So here's a little <span class="highlight">reminder</span>&hellip;</p>
+
+        <p>You are strong, beautiful, loved, and never alone. 💕</p>
+
+        <p>Please be extra kind to yourself today. Drink lots of water, stay warm, rest as much as you need, and don't feel guilty for taking a break. Your body is working hard, and it deserves all the love and care.</p>
+
+        <div class="divider"><span class="line"></span><span class="mark">✿</span><span class="line"></span></div>
+
+        <p>If your cramps get annoying, imagine me sending you the biggest warm hug wrapped in soft pink ribbons. 🎀</p>
+
+        <p>I hope your pain eases soon, your smile comes back quickly, and you feel happy again. Until then, spoil yourself with your favorite snacks, a cozy blanket, and lots of self-love.</p>
+
+        <p>Thank you for being such an amazing best friend. You deserve endless happiness, laughter, and all the comfort in the world.</p>
+
+        <p style="text-align:center;"><strong>Get well soon, my favorite human. 💗</strong></p>
+      </div>
+
+      <p class="sign-off">
+        <span class="label">With lots of love, hugs, and pink hearts,</span>
+        <span class="name">Your Best Friend 🌷💕</span>
+      </p>
+    </div>
+
+    <div class="actions-row">
+      <button class="hug-btn" id="hugBtn" type="button">Send Pratyasha a virtual hug 🤍</button>
+      <p class="hug-note" id="hugNote">sent, with extra squeeze 🫂</p>
+      <button class="close-btn" id="closeBtn" type="button">🎀 Seal the letter back up</button>
+    </div>
+  </div>
+
+</div>
+
+<footer>Made with <span class="heart">❤️</span> by <span class="name">Sauravhhh</span></footer>
+
+<script>
+  // ambient petals
+  (function(){
+    var container = document.getElementById('petals');
+    var symbols = ['✿','❀','♡','·'];
+    var count = window.matchMedia('(max-width: 480px)').matches ? 9 : 14;
+    for(var i=0;i<count;i++){
+      var p = document.createElement('span');
+      p.className = 'petal';
+      p.textContent = symbols[Math.floor(Math.random()*symbols.length)];
+      p.style.left = (Math.random()*100) + 'vw';
+      p.style.fontSize = (12 + Math.random()*10) + 'px';
+      p.style.color = Math.random() > 0.5 ? '#e39aab' : '#f4c9d3';
+      var duration = 9 + Math.random()*10;
+      p.style.animationDuration = duration + 's';
+      p.style.animationDelay = (Math.random()*duration) + 's';
+      container.appendChild(p);
+    }
+  })();
+
+  // envelope open / close
+  (function(){
+    var envelope = document.getElementById('envelope');
+    var envelopeScene = document.getElementById('envelopeScene');
+    var cardScene = document.getElementById('cardScene');
+    var closeBtn = document.getElementById('closeBtn');
+    var opened = false;
+
+    envelope.addEventListener('click', function(){
+      if(opened) return;
+      opened = true;
+      envelope.classList.add('opening');
+      setTimeout(function(){
+        envelopeScene.classList.add('hidden');
+        cardScene.classList.add('show');
+      }, 750);
+    });
+
+    closeBtn.addEventListener('click', function(){
+      cardScene.classList.remove('show');
+      setTimeout(function(){
+        envelope.classList.remove('opening');
+        envelopeScene.classList.remove('hidden');
+        opened = false;
+      }, 550);
+    });
+  })();
+
+  // hug button interaction
+  (function(){
+    var btn = document.getElementById('hugBtn');
+    var note = document.getElementById('hugNote');
+    var timer = null;
+    btn.addEventListener('click', function(){
+      note.classList.add('show');
+      clearTimeout(timer);
+      timer = setTimeout(function(){ note.classList.remove('show'); }, 2600);
+
+      var rect = btn.getBoundingClientRect();
+      var hearts = ['💗','✨','🤍'];
+      for(var i=0;i<5;i++){
+        var b = document.createElement('span');
+        b.className = 'burst';
+        b.textContent = hearts[Math.floor(Math.random()*hearts.length)];
+        b.style.left = (rect.left + rect.width/2 + (Math.random()*60-30)) + 'px';
+        b.style.top = (rect.top + (Math.random()*10-5)) + 'px';
+        document.body.appendChild(b);
+        (function(el){ setTimeout(function(){ el.remove(); }, 1200); })(b);
+      }
+    });
+  })();
+</script>
+
+</body>
+</html>
